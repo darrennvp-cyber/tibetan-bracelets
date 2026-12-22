@@ -5,6 +5,7 @@ h2{font-size:18px;margin:4px 0 8px}
 .bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ddd;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar button{font-size:15px;padding:8px 12px;border:1px solid #e3000f;border-radius:20px;background:#fff;color:#e3000f;white-space:nowrap}
 #bf{background:#e3000f;color:#fff}#st{font-size:12px;color:#888}#sum{font-size:13px;margin:6px 0}
+.pw{font-size:14px;padding:6px 10px;margin:2px 4px 2px 0;border:1px solid #e3000f;border-radius:16px;background:#fff;color:#e3000f}.pw.on{background:#e3000f;color:#fff}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .c{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px;color:#222}
 .im{position:relative}.im img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block}
@@ -69,6 +70,14 @@ h2{font-size:18px;margin:4px 0 8px}
       if (d && d.fav) { d.fav.forEach(function (x) { fav.add(x); }); save(); paint(); }
     }).catch(function () {});
   }
+  var byWho = {};
+  function showWho(w) {   // w="" → 全部；否則只顯示這個人勾的
+    onlyFav = false;
+    var set = w ? new Set(byWho[w] || []) : null;
+    cards.forEach(function (c) { c.style.display = set && !set.has(c.dataset.id) ? "none" : ""; });
+    $("#bf").textContent = "❤ 我的最愛（" + fav.size + "）";
+    window.scrollTo(0, 0);
+  }
   function everyone() {
     msg("讀取大家的勾選…");
     get("").then(function (last) {
@@ -83,9 +92,19 @@ h2{font-size:18px;margin:4px 0 8px}
         var b = c.querySelector(".who");
         b.textContent = by[c.dataset.id] ? "❤ " + by[c.dataset.id].join("、") : "";
       });
-      $("#sum").innerHTML = rows.length ? rows.map(function (r) {
-        return "<b>" + r[0].replace(/</g, "&lt;") + "</b>：" + r[1].length + " 款";
-      }).join("　") : "還沒有人勾選";
+      // 每個人一顆按鈕：點了只顯示那個人勾的款式（依名字分類）
+      byWho = {};
+      rows.forEach(function (r) { byWho[r[0]] = r[1]; });
+      $("#sum").innerHTML = rows.length ? '<button class="pw on" data-w="">全部</button>' + rows.map(function (r) {
+        var n = r[0].replace(/[<"&]/g, "");
+        return '<button class="pw" data-w="' + n + '">' + n + "（" + r[1].length + "）</button>";
+      }).join("") : "還沒有人勾選";
+      [].forEach.call(document.querySelectorAll(".pw"), function (b) {
+        b.addEventListener("click", function () {
+          [].forEach.call(document.querySelectorAll(".pw"), function (x) { x.classList.toggle("on", x === b); });
+          showWho(b.dataset.w);
+        });
+      });
       msg("");
     }).catch(function () { msg("讀取失敗，請稍後再試"); });
   }
